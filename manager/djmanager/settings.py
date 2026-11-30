@@ -35,6 +35,7 @@ MIDDLEWARE = [
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'control.middleware.TwoFactorMiddleware',      # 2FA enforcement
+    'control.middleware.FirstRunModeMiddleware',   # Betriebsmodus-Ersteinrichtung
     'control.middleware.IPWhitelistMiddleware',     # IP whitelist
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

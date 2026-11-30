@@ -170,6 +170,44 @@ class SecuritySettings(models.Model):
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# ManagerConfig — global operating mode (Eigenständig / Zentrale / Außenstelle)
+# ──────────────────────────────────────────────────────────────────────────────
+
+class ManagerConfig(models.Model):
+    """Singleton row (pk=1). Holds the manager's operating mode, chosen on
+    first access after installation (from any host — works headless)."""
+    MODE_STANDALONE = 'standalone'
+    MODE_CENTRAL    = 'central'
+    MODE_SATELLITE  = 'satellite'
+    MODE_CHOICES = [
+        (MODE_STANDALONE, 'Eigenständig'),
+        (MODE_CENTRAL,    'Zentrale'),
+        (MODE_SATELLITE,  'Außenstelle'),
+    ]
+
+    mode        = models.CharField(
+        max_length=20, choices=MODE_CHOICES, blank=True, default='',
+        help_text='Betriebsmodus. Leer = noch nicht gewählt (Ersteinrichtung offen).',
+    )
+    central_url = models.CharField(
+        max_length=300, blank=True, default='',
+        help_text='URL der Zentrale — nur im Modus "Außenstelle".',
+    )
+
+    class Meta:
+        verbose_name        = 'Manager-Konfiguration'
+        verbose_name_plural = 'Manager-Konfiguration'
+
+    @classmethod
+    def get(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self):
+        return f'Manager-Konfiguration ({self.get_mode_display() or "nicht gewählt"})'
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # FavoriteCommand — per-project quick-access management commands
 # ──────────────────────────────────────────────────────────────────────────────
 

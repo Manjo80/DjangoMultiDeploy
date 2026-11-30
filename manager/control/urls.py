@@ -72,6 +72,9 @@ urlpatterns = [
     # Audit log (admin only)
     path('audit/', views.audit_log_view, name='audit_log'),
 
+    # First-Run: Betriebsmodus wählen (admin only)
+    path('setup/mode/', views.setup_mode_view, name='setup_mode'),
+
     # Security settings (admin only)
     path('security/', views.security_settings_view, name='security_settings'),
 

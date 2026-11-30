@@ -39,6 +39,54 @@ from ._helpers import admin_required, operator_required, _check_project_access
 logger = logging.getLogger('djmanager.views.admin')
 
 
+# ── First-Run: Betriebsmodus wählen ──────────────────────────────────────────
+
+@admin_required
+def setup_mode_view(request):
+    """
+    Ersteinrichtung: Betriebsmodus wählen (Eigenständig / Zentrale / Außenstelle).
+    Wird bei jeder Installation beim ersten Zugriff nach dem Login angezeigt —
+    von jedem Host aus, nicht nur über 127.0.0.1 (headless-tauglich).
+    """
+    from ..models import ManagerConfig
+    from ..middleware import invalidate_mode_cache
+
+    conf = ManagerConfig.get()
+
+    if request.method == 'POST':
+        mode        = request.POST.get('mode', '')
+        central_url = request.POST.get('central_url', '').strip()
+        valid_modes = {m for m, _ in ManagerConfig.MODE_CHOICES}
+
+        errors = []
+        if mode not in valid_modes:
+            errors.append('Bitte einen Modus auswählen.')
+        if mode == ManagerConfig.MODE_SATELLITE:
+            if not central_url:
+                errors.append('Im Modus "Außenstelle" wird die URL der Zentrale benötigt.')
+            elif not central_url.startswith(('http://', 'https://')):
+                errors.append('Die URL der Zentrale muss mit http:// oder https:// beginnen.')
+
+        if errors:
+            return render(request, 'control/setup_mode.html', {
+                'conf': conf, 'errors': errors,
+                'selected_mode': mode, 'central_url': central_url,
+            })
+
+        conf.mode = mode
+        conf.central_url = central_url if mode == ManagerConfig.MODE_SATELLITE else ''
+        conf.save()
+        invalidate_mode_cache()
+        AuditLog.log(request, f'Betriebsmodus gewählt: {conf.get_mode_display()}', success=True)
+        return redirect('dashboard')
+
+    return render(request, 'control/setup_mode.html', {
+        'conf': conf,
+        'selected_mode': conf.mode,
+        'central_url': conf.central_url,
+    })
+
+
 # ── Audit Log ─────────────────────────────────────────────────────────────────
 
 @admin_required
@@ -184,12 +232,22 @@ def manager_settings_view(request):
     allowed_hosts = [h.strip() for h in env.get('ALLOWED_HOSTS', '').split(',') if h.strip()]
     csrf_origins  = [c.strip() for c in env.get('CSRF_TRUSTED_ORIGINS', '').split(',') if c.strip()]
 
+    from ..models import ManagerConfig
+    try:
+        _mgr_conf = ManagerConfig.get()
+        manager_mode        = _mgr_conf.get_mode_display() if _mgr_conf.mode else ''
+        manager_central_url = _mgr_conf.central_url
+    except Exception:
+        manager_mode, manager_central_url = '', ''
+
     return render(request, 'control/manager_settings.html', {
         'allowed_hosts':    allowed_hosts,
         'csrf_origins':     csrf_origins,
         'extern_scan_hosts': _manager_scan_hosts(),
         'error':            error,
         'success_msg':      success_msg,
+        'manager_mode':        manager_mode,
+        'manager_central_url': manager_central_url,
     })
 
 

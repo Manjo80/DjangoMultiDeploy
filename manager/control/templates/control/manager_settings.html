@@ -19,6 +19,26 @@
 
 <div class="row g-3">
 
+  <!-- Betriebsmodus -->
+  <div class="col-12">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-sliders me-2"></i>Betriebsmodus</span>
+        <a href="{% url 'setup_mode' %}" class="btn btn-outline-primary btn-sm">
+          <i class="bi bi-pencil me-1"></i>Ändern
+        </a>
+      </div>
+      <div class="card-body py-2">
+        {% if manager_mode %}
+        <span class="badge bg-info">{{ manager_mode }}</span>
+        {% if manager_central_url %}<span class="text-muted small ms-2">Zentrale: {{ manager_central_url }}</span>{% endif %}
+        {% else %}
+        <span class="badge bg-warning text-dark">Noch nicht gewählt</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
   <!-- ALLOWED_HOSTS -->
   <div class="col-12">
     <div class="card">

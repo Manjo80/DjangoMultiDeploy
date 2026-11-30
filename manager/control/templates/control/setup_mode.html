@@ -1,0 +1,98 @@
+{% extends "control/base.html" %}
+{% block title %}Ersteinrichtung — Betriebsmodus{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+<div class="col-lg-8">
+
+<div class="card">
+  <div class="card-header bg-primary text-white">
+    <h5 class="mb-0"><i class="bi bi-sliders me-2"></i>Ersteinrichtung: Betriebsmodus wählen</h5>
+  </div>
+  <div class="card-body">
+
+    <p class="text-muted">
+      Wie soll dieser Manager betrieben werden? Diese Auswahl erscheint einmalig
+      nach der Installation und kann später unter
+      <strong>Manager-Einstellungen</strong> geändert werden.
+    </p>
+
+    {% if errors %}
+    <div class="alert alert-danger py-2">
+      {% for e in errors %}<div><i class="bi bi-exclamation-circle me-1"></i>{{ e }}</div>{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+
+      <div class="list-group mb-3">
+        <label class="list-group-item d-flex gap-3 align-items-start" style="cursor:pointer">
+          <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="mode"
+                 value="standalone" {% if selected_mode == 'standalone' %}checked{% endif %}>
+          <span>
+            <strong><i class="bi bi-hdd me-1"></i>Eigenständig</strong><br>
+            <span class="text-muted small">
+              Dieser Manager verwaltet nur die Projekte auf diesem Server.
+              Keine Verbindung zu anderen Managern. (Standard)
+            </span>
+          </span>
+        </label>
+
+        <label class="list-group-item d-flex gap-3 align-items-start" style="cursor:pointer">
+          <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="mode"
+                 value="central" {% if selected_mode == 'central' %}checked{% endif %}>
+          <span>
+            <strong><i class="bi bi-diagram-3 me-1"></i>Zentrale</strong><br>
+            <span class="text-muted small">
+              Dieser Manager ist die Zentrale: Außenstellen können sich mit ihm
+              verbinden und werden von hier aus überwacht und verwaltet.
+            </span>
+          </span>
+        </label>
+
+        <label class="list-group-item d-flex gap-3 align-items-start" style="cursor:pointer">
+          <input class="form-check-input mt-1 flex-shrink-0" type="radio" name="mode"
+                 value="satellite" {% if selected_mode == 'satellite' %}checked{% endif %}>
+          <span>
+            <strong><i class="bi bi-broadcast-pin me-1"></i>Außenstelle</strong><br>
+            <span class="text-muted small">
+              Dieser Manager meldet sich bei einer Zentrale an und wird von dort
+              mitverwaltet — z.&nbsp;B. ein Raspberry Pi am Standort.
+            </span>
+          </span>
+        </label>
+      </div>
+
+      <div class="mb-3" id="central-url-field">
+        <label class="form-label">URL der Zentrale <span class="text-muted small">(nur im Modus Außenstelle)</span></label>
+        <input type="text" name="central_url" class="form-control"
+               value="{{ central_url|default:'' }}"
+               placeholder="https://manager.example.com">
+      </div>
+
+      <button type="submit" class="btn btn-primary w-100">
+        <i class="bi bi-check2-circle me-1"></i> Modus übernehmen
+      </button>
+    </form>
+
+  </div>
+</div>
+
+</div>
+</div>
+
+<script nonce="{{ csp_nonce }}">
+(function () {
+  var field = document.getElementById('central-url-field');
+  function update() {
+    var sel = document.querySelector('input[name="mode"]:checked');
+    field.style.display = (sel && sel.value === 'satellite') ? '' : 'none';
+  }
+  document.querySelectorAll('input[name="mode"]').forEach(function (r) {
+    r.addEventListener('change', update);
+  });
+  update();
+})();
+</script>
+{% endblock %}

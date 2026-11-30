@@ -5,6 +5,7 @@ Re-exports all view functions for backwards compatibility with urls.py.
 from .auth import login_view, logout_view, two_factor_setup, two_factor_verify, profile_view
 from .users import user_list, user_create, user_edit, user_delete
 from .admin_views import (
+    setup_mode_view,
     audit_log_view, security_settings_view, manager_settings_view,
     manager_env_view, project_env_view, firewall_view,
     manager_action, manager_update, manager_security_scan, manager_http_scan,

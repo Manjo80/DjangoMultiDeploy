@@ -82,6 +82,60 @@ class SecurityHeadersMiddleware:
 
 
 # ──────────────────────────────────────────────────────────────────────────────
+# First-Run Mode Middleware
+# ──────────────────────────────────────────────────────────────────────────────
+
+# Once the mode is configured it never reverts, so we cache the positive
+# result per process and skip the DB query on every further request.
+_mode_configured = False
+
+_FIRSTRUN_EXEMPT_PREFIXES = (
+    '/static/', '/jobs/', '/login', '/logout',
+    '/2fa/', '/setup/mode/', '/robots.txt',
+)
+
+
+def invalidate_mode_cache():
+    """Call after resetting ManagerConfig.mode (e.g. in tests)."""
+    global _mode_configured
+    _mode_configured = False
+
+
+class FirstRunModeMiddleware:
+    """
+    After installation the manager has no operating mode yet
+    (Eigenständig / Zentrale / Außenstelle).  On the first access after
+    login — from ANY host, not just 127.0.0.1, so headless installs
+    (e.g. Raspberry Pi without display) work — admins are redirected to
+    the mode-selection page until a mode has been chosen.
+    """
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        global _mode_configured
+        if (
+            not _mode_configured
+            and request.user.is_authenticated
+            and not request.path.startswith(_FIRSTRUN_EXEMPT_PREFIXES)
+        ):
+            try:
+                from .models import ManagerConfig
+                if ManagerConfig.get().mode:
+                    _mode_configured = True
+                else:
+                    from .views._helpers import _get_role
+                    if request.user.is_superuser or _get_role(request.user) == 'admin':
+                        return redirect('setup_mode')
+                    # Non-admins pass through; only admins can choose the mode.
+            except Exception:
+                # Table missing (migrations not yet run) — never block requests.
+                pass
+
+        return self.get_response(request)
+
+
+# ──────────────────────────────────────────────────────────────────────────────
 # 2FA Middleware
 # ──────────────────────────────────────────────────────────────────────────────
 
